@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongo:
+    image: mongo:7
+    container_name: kisanmart-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - kisanmart-network
+    restart: unless-stopped
+
+  # Backend API (Node.js + Express)
+  backend:
+    build: ./backend
+    container_name: kisanmart-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/kisanmart
+      - JWT_SECRET=kisanmart_super_secret_key_2024
+      - PORT=5000
+    depends_on:
+      - mongo
+    networks:
+      - kisanmart-network
+    restart: unless-stopped
+
+  # Frontend (React + Nginx)
+  frontend:
+    build: ./frontend
+    container_name: kisanmart-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - kisanmart-network
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+
+networks:
+  kisanmart-network:
+    driver: bridge
